@@ -1,6 +1,8 @@
 import time
+
 import numpy as np
 import pytest
+
 from app.ml.predictor import PredictiveMaintenanceEngine
 
 

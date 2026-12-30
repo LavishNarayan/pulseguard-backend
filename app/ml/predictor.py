@@ -1,4 +1,5 @@
 import os
+
 import joblib
 import numpy as np
 from sklearn.ensemble import IsolationForest, RandomForestRegressor
