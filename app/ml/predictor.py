@@ -55,12 +55,15 @@ class PredictiveMaintenanceEngine:
         )
 
     def predict(self, temp: float, vibration: float, rpm: float, pressure: float) -> dict:
-        features = np.array([[temp, vibration, rpm, pressure]])
+        features = np.asarray([[temp, vibration, rpm, pressure]], dtype=np.float64)
+        if not np.isfinite(features).all():
+            raise ValueError("All sensor readings must be finite numeric values")
+
         scaled = self.scaler.transform(features)
 
         predicted_rul = float(np.clip(self.rul_model.predict(scaled)[0], 0.0, 150.0))
         raw_anomaly = float(self.anomaly_model.decision_function(scaled)[0])
-        is_anomaly = bool(self.anomaly_model.predict(scaled)[0] == -1)
+        is_anomaly = bool(raw_anomaly < 0.0)
 
         return {
             "predicted_rul": round(predicted_rul, 2),
