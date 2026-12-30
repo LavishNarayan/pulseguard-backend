@@ -9,6 +9,8 @@ MODEL_PATH = os.path.join(os.path.dirname(__file__), "pulseguard_model.joblib")
 
 
 class PredictiveMaintenanceEngine:
+    """Singleton ML inference engine for Remaining Useful Life (RUL) and anomaly detection."""
+
     _instance = None
 
     def __new__(cls):
@@ -56,6 +58,11 @@ class PredictiveMaintenanceEngine:
         )
 
     def predict(self, temp: float, vibration: float, rpm: float, pressure: float) -> dict:
+        """Predict clipped RUL and single-pass Isolation Forest anomaly status.
+
+        Raises:
+            ValueError: If any sensor reading is non-finite (NaN or +/-Inf).
+        """
         features = np.asarray([[temp, vibration, rpm, pressure]], dtype=np.float64)
         if not np.isfinite(features).all():
             raise ValueError("All sensor readings must be finite numeric values")
@@ -63,6 +70,8 @@ class PredictiveMaintenanceEngine:
         scaled = self.scaler.transform(features)
 
         predicted_rul = float(np.clip(self.rul_model.predict(scaled)[0], 0.0, 150.0))
+        # IsolationForest.predict() internally re-runs decision_function() and checks < 0;
+        # threshold raw_anomaly directly to avoid a redundant 100-tree ensemble pass.
         raw_anomaly = float(self.anomaly_model.decision_function(scaled)[0])
         is_anomaly = bool(raw_anomaly < 0.0)
 

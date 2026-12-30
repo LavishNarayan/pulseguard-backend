@@ -25,6 +25,7 @@ flowchart LR
 ## Key Engineering Highlights
 
 * **Non-Blocking Ingestion (`202 Accepted`):** Decouples HTTP request handling from CPU-bound ML inference using Redis brokers and Celery workers, keeping edge API p95 response latency under **20 ms**.
+* **Single-Pass ML Inference & Finite Guard:** Validates finite (`NaN`/`Inf`-free) sensor vectors upfront and derives `IsolationForest` outlier classification directly from a single `decision_function` ensemble pass (`< 0.0`), eliminating redundant tree traversal on the worker hot path.
 * **Atomic Alert Deduplication:** Uses Redis `SET NX EX` distributed locks (`300s` TTL cooldown per asset) to prevent alert storms in PostgreSQL when a turbine remains in a degraded state across consecutive cycles.
 * **Sliding-Window Rate Limiting:** Protects ingestion endpoints per machine ID (`60 packets/min`) via atomic Redis `INCR` + `EXPIRE` counters, returning standard `429 Too Many Requests` responses on abuse.
 * **Dual-Tier Security & RBAC:** Isolates high-throughput write-only `X-API-Key` authentication for edge hardware from `OAuth2 / JWT` Bearer authentication for plant engineers managing maintenance tickets.
